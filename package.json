@@ -1,0 +1,62 @@
+{
+  "name": "stardew-tick",
+  "productName": "StardewTick",
+  "version": "0.1.0",
+  "description": "A cozy pixel-art open-source desktop stock viewer inspired by Stardew Valley — real-time CN, HK & US quotes, K-line charts, drawing tools, paper trading, and town calendar.",
+  "author": "Tonylo-lab",
+  "license": "MIT",
+  "homepage": "https://github.com/Tonylo-lab/StardewTick#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tonylo-lab/StardewTick.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Tonylo-lab/StardewTick/issues"
+  },
+  "private": true,
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "vite build",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test \"test/*.test.cjs\"",
+    "screenshot": "node scripts/screenshot.mjs",
+    "e2e": "vite build && node scripts/e2e-drawing.mjs",
+    "dist": "vite build && electron-builder --win portable --x64",
+    "dist:dir": "vite build && electron-builder --win dir --x64"
+  },
+  "build": {
+    "appId": "io.github.tonylo-lab.stardewtick",
+    "productName": "StardewTick",
+    "compression": "maximum",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "artifactName": "StardewTick-${version}-portable.exe"
+    },
+    "portable": {
+      "artifactName": "StardewTick-${version}-portable.exe"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
+    "klinecharts": "^10.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}
