@@ -127,6 +127,26 @@ const actions = [
   { click: '.chart-toolbar .px-tabs button:nth-child(2)', wait: 1500 },
   expect('drawings restored', `window.__chart.getOverlays().filter(o => o.currentStep === -1).length`, 2),
   expect('restored style kept', `window.__chart.getOverlays().find(o => o.name === 'pxRect')?.styles?.line?.style`, 'dashed'),
+  // 12. 斐波那契回撤：仅在两点水平区间内绘制，区间外橡皮擦不误删，拖动端点可水平调整区间
+  { click: '[data-group=fib] .tb-btn' },
+  { click: at(0.38, 0.14) },
+  { click: at(0.58, 0.34), wait: 500 },
+  expect('fib created', `!!${list}.find(d => d.name === 'fibonacciLine')`, true),
+  // 区间外（左侧 fx=0.08）用橡皮竖着划过：不应误删斐波那契
+  { drag: ['.kline-canvas', 0.08, 0.1, 0.08, 0.4], button: 'middle', wait: 400 },
+  expect('fib survives eraser outside x-range', `!!${list}.find(d => d.name === 'fibonacciLine')`, true),
+  // 记下拖动前起止时间戳，再选中并向右拖动终点控制点，确认起点不动、终点右移且水平线宽度随端点更新
+  { eval: `(() => { const f = ${list}.find(d => d.name === 'fibonacciLine'); window.__fibT0 = f.points[0].timestamp; window.__fibT1 = f.points[1].timestamp; return 'fib=' + window.__fibT0 + ',' + window.__fibT1; })()` },
+  { click: at(0.48, 0.34), wait: 300 },
+  { move: at(0.58, 0.34), wait: 250 },
+  { drag: ['.kline-canvas', 0.58, 0.34, 0.74, 0.34], wait: 500 },
+  expect('fib start anchored', `${list}.find(d => d.name === 'fibonacciLine').points[0].timestamp === window.__fibT0`, true),
+  expect('fib end dragged wider', `${list}.find(d => d.name === 'fibonacciLine').points[1].timestamp > window.__fibT1`, true),
+  expect(
+    'fib lines bounded by points',
+    `(() => { const o = window.__chart.getOverlays().find(x => x.name === 'fibonacciLine'); const px = window.__chart.convertToPixel(o.points, { paneId: o.paneId }); const figs = o.createPointFigures({ chart: window.__chart, coordinates: px, overlay: o, bounding: { width: 999, height: 400 }, yAxis: { isInCandle: () => true } }); const levels = figs[1].attrs; const minX = Math.min(px[0].x, px[1].x), maxX = Math.max(px[0].x, px[1].x); return levels.length === 7 && levels.every(l => l.coordinates[0].x === minX && l.coordinates[1].x === maxX); })()`,
+    true,
+  ),
 ];
 
 const env = {

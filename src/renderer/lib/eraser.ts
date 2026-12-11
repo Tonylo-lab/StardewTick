@@ -113,6 +113,10 @@ function hit(o: Overlay, c: Pt[], p: Pt, w: number, h: number): boolean {
     }
     case 'fibonacciLine': {
       if (!b) return false;
+      if (distToSegment(p, a, b) <= TOL) return true;
+      const startX = Math.min(a.x, b.x);
+      const endX = Math.max(a.x, b.x);
+      if (p.x < startX - TOL || p.x > endX + TOL) return false;
       const levels = [1, 0.786, 0.618, 0.5, 0.382, 0.236, 0];
       return levels.some((lv) => Math.abs(p.y - (b.y + (a.y - b.y) * lv)) <= TOL);
     }

@@ -61,7 +61,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     tool('verticalSegment', '垂直线段', 'Vertical Segment', '点击起点和终点', 'Click start and end points'),
   ]),
   group('fib', '斐波那契', 'Fibonacci', [
-    tool('fibonacciLine', '斐波那契回撤', 'Fib Retracement', '从波段起点拖到终点', 'Click swing start and end'),
+    tool('fibonacciLine', '斐波那契回撤', 'Fib Retracement', '点击波段起点和终点', 'Click swing start and end'),
     tool('pxFibExtension', '斐波那契扩展', 'Fib Extension', '依次点击 A（起点）、B（高/低点）、C（回撤点）', 'Click A (start), B (high/low), C (retracement)'),
   ]),
   group('shapes', '形状', 'Shapes', [

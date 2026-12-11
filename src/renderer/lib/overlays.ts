@@ -1,7 +1,7 @@
 /**
  * 自定义画图工具（KLineChart overlay）。
  * 参考 TradingView 的常用画图工具，用 KLineChart 的 overlay 模板实现：
- * 箭头、矩形、圆、三角形、平行四边形、斐波那契扩展、测量、文字、ABCD、XABCD、三浪、五浪。
+ * 箭头、矩形、圆、三角形、平行四边形、斐波那契回撤（覆盖内置）、斐波那契扩展、测量、文字、ABCD、XABCD、三浪、五浪。
  */
 import { registerOverlay, type Chart, type Coordinate, type OverlayFigure, type OverlayTemplate } from 'klinecharts';
 import { L } from './i18n';
@@ -141,6 +141,70 @@ const templates: OverlayTemplate[] = [
       const [a, b, c] = coordinates;
       const d = { x: a.x + c.x - b.x, y: a.y + c.y - b.y };
       return [{ type: 'polygon', attrs: { coordinates: [a, b, c, d] }, styles: { style: 'stroke_fill' } }];
+    },
+  },
+  {
+    // 覆盖 KLineChart 内置的 fibonacciLine：内置版本横跨整个画布宽度，改为仅在两点水平区间内绘制，拖动两端点可自由调整区间
+    name: 'fibonacciLine',
+    totalStep: 3,
+    needDefaultPointFigure: true,
+    needDefaultXAxisFigure: true,
+    needDefaultYAxisFigure: true,
+    createPointFigures: ({ chart, coordinates, overlay, yAxis }) => {
+      const pts = overlay.points;
+      if (coordinates.length < 2 || typeof pts[0]?.value !== 'number' || typeof pts[1]?.value !== 'number') return [];
+      let precision = 0;
+      if (yAxis?.isInCandle() ?? true) {
+        precision = precisionOf(chart);
+      } else {
+        for (const ind of chart.getIndicators({ paneId: overlay.paneId })) {
+          precision = Math.max(precision, ind.precision);
+        }
+      }
+      const [a, b] = coordinates;
+      const startX = Math.min(a.x, b.x);
+      const endX = Math.max(a.x, b.x);
+      const yDif = a.y - b.y;
+      const v0 = pts[0].value;
+      const v1 = pts[1].value;
+      const valueDif = v0 - v1;
+      const color = overlayColor(overlay);
+      const percents = [1, 0.786, 0.618, 0.5, 0.382, 0.236, 0];
+      const lines: Array<{ coordinates: Coordinate[] }> = [];
+      const texts: Array<{ x: number; y: number; text: string; align: 'left'; baseline: 'bottom' }> = [];
+      for (const percent of percents) {
+        const y = b.y + yDif * percent;
+        const raw = (v1 + valueDif * percent).toFixed(precision);
+        const value = chart.getDecimalFold().format(chart.getThousandsSeparator().format(raw));
+        lines.push({ coordinates: [{ x: startX, y }, { x: endX, y }] });
+        texts.push({
+          x: startX + 2,
+          y,
+          text: `${value} (${(percent * 100).toFixed(1)}%)`,
+          align: 'left',
+          baseline: 'bottom',
+        });
+      }
+      return [
+        { type: 'line', attrs: { coordinates: [a, b] }, styles: { style: 'dashed', size: 1, dashedValue: [4, 3] } },
+        { type: 'line', attrs: lines },
+        {
+          type: 'text',
+          ignoreEvent: true,
+          attrs: texts,
+          styles: {
+            color,
+            size: 12,
+            family: FONT,
+            backgroundColor: 'transparent',
+            borderSize: 0,
+            paddingLeft: 0,
+            paddingRight: 0,
+            paddingTop: 0,
+            paddingBottom: 0,
+          },
+        },
+      ];
     },
   },
   {
