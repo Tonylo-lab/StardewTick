@@ -589,6 +589,29 @@ b { font-weight: normal; }
 }
 .kline.is-drawing .kline-canvas { cursor: crosshair; }
 
+/* ---------- Shift 临时测量 ---------- */
+.kline.is-measuring .kline-canvas,
+.kline.is-measuring .kline-canvas * { cursor: crosshair !important; }
+.shift-measure {
+  position: absolute;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 3;
+}
+.shift-measure svg { position: absolute; left: 0; top: 0; }
+.shift-measure-label {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 3px 6px;
+  border: 2px solid rgba(40, 16, 4, 0.45);
+  color: #fff;
+  font-size: 12px;
+  line-height: 14px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
 /* ---------- 画图工具栏 ---------- */
 .draw-toolbar {
   flex: none;
@@ -917,13 +940,32 @@ b { font-weight: normal; }
 .ind-none { padding: 12px; }
 
 /* ---------- 专注看盘 ---------- */
+/* 专注模式只留盘面：没有标题牌、木框、地板和状态栏 */
+.app.is-focus { background: var(--paper); }
 .layout.is-focus {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  padding-bottom: 4px;
+  gap: 0;
+  padding: 0;
 }
 .layout.is-focus > .panel:not(.chart) { display: none; }
-.layout.is-focus > .chart { grid-column: 1; grid-row: 1; }
+.layout.is-focus > .chart {
+  grid-column: 1;
+  grid-row: 1;
+  border-width: 0;
+  /* 用长写法：构建压缩会把 border-image: none 吞掉 */
+  border-image-source: none;
+  border-image-width: 0;
+  background: var(--paper);
+  padding: 4px 6px 0;
+}
+.layout.is-focus .chart-area.inset {
+  border-width: 0;
+  /* 用长写法：构建压缩会把 border-image: none 吞掉 */
+  border-image-source: none;
+  border-image-width: 0;
+  background: var(--paper-hi);
+}
 .focus-switch {
   height: 30px;
   min-width: 160px;

@@ -19,6 +19,7 @@ import { track } from '../lib/activity';
 import { LINE_COLORS, lineColor, registerPixelIndicators, type ActiveIndicator, type IndicatorConfig } from '../lib/indicators';
 import { ChartLegend } from './ChartLegend';
 import { overlayPalette, registerPixelOverlays } from '../lib/overlays';
+import { measurementStats, measurementText, type MeasurePoint } from '../lib/measure';
 import { load, save } from '../lib/storage';
 import type { Bar, KPeriod } from '../types';
 import type { ChartColors } from './IntradayChart';
@@ -28,7 +29,23 @@ registerPixelIndicators();
 
 const FONT = 'FusionPixel, monospace';
 const TEXT = '#5b3216';
+const CANDLE_PANE = 'candle_pane';
 
+/** 测量标签的文字宽度（用于把标签夹在图表范围内） */
+let measureCtx: CanvasRenderingContext2D | null = null;
+function textWidth(text: string) {
+  measureCtx ??= document.createElement('canvas').getContext('2d');
+  if (!measureCtx) return text.length * 8;
+  measureCtx.font = `12px ${FONT}`;
+  return measureCtx.measureText(text).width;
+}
+
+interface Measurement {
+  a: MeasurePoint;
+  b: MeasurePoint;
+  /** true：还在跟随鼠标；false：已经定格 */
+  active: boolean;
+}
 
 /** 交易日 -> 时间戳（按北京时间零点），图表时区也设为北京时间，日期就不会错位 */
 function toTimestamp(date: string) {
@@ -165,6 +182,8 @@ export interface KlineHandle {
   /** 取消正在进行中的绘制；返回是否真的取消了什么 */
   cancelDrawing(): boolean;
   drawingCount(): number;
+  /** 清除 Shift 临时测量（进行中或已定格）；返回是否真的清除了什么 */
+  clearMeasure(): boolean;
 }
 
 /** 当前选中的画图（用于浮动样式栏） */
@@ -227,9 +246,17 @@ export function KlineChart({
   const [status, setStatus] = useState<'loading' | 'ok' | 'error' | 'empty'>('loading');
   const [error, setError] = useState('');
   const [erasing, setErasing] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const statusRef = useRef(status);
+  const [measure, setMeasure] = useState<Measurement | null>(null);
+  const measureRef = useRef<Measurement | null>(null);
+  /** 由手势 effect 提供：清除测量，返回是否清除了什么 */
+  const clearMeasureRef = useRef<() => boolean>(() => false);
+  const [, setViewTick] = useState(0);
 
   reqRef.current = { secid, period };
   drawRef.current = drawing;
+  statusRef.current = status;
 
   const finishedOverlays = () => {
     const chart = chartRef.current;
@@ -412,6 +439,7 @@ export function KlineChart({
     },
     cancelDrawing,
     drawingCount: () => finishedOverlays().length,
+    clearMeasure: () => clearMeasureRef.current(),
   }));
 
   // 创建图表（只创建一次）
@@ -522,10 +550,277 @@ export function KlineChart({
 
   // 选择/取消画图工具
   useEffect(() => {
+    clearMeasureRef.current();
     if (drawing.tool) startDrawing(drawing.tool);
     else cancelDrawing();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawing.tool]);
+
+  // 换股票 / 周期 / 数据重新加载时，临时测量作废
+  useEffect(() => {
+    clearMeasureRef.current();
+  }, [secid, period, status]);
+
+  /*
+   * Shift 临时测量（移植自 Wickline 的 Shift-click measurement）：
+   * 1. 普通光标下，按住 Shift 在主图单击设起点；
+   * 2. 松开 Shift 和鼠标，自由移动光标预览价差、涨跌幅、K 线根数和时长；
+   * 3. 再单击一次定格。定格结果保留到下一次点击或 Esc。
+   * 测量不保存、不进画图列表，也不影响画图的选中状态。
+   */
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el) return;
+    const win = window;
+    let session: { pointerId: number; startX: number; startY: number; moved: boolean; secid: string; period: KPeriod } | null = null;
+    let suppressClick = false;
+
+    const show = (m: Measurement | null) => {
+      measureRef.current = m;
+      setMeasure(m);
+    };
+    const stop = (e: Event) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const canStart = () => !drawRef.current.tool && statusRef.current === 'ok' && !!chartRef.current;
+
+    /** 鼠标位置 -> 主图上的 K 线序号和价格；outside 为 true 时把图表外的位置夹回主图边缘 */
+    const pointAt = (e: MouseEvent, outside: boolean): MeasurePoint | null => {
+      const chart = chartRef.current;
+      const r = chart?.getDom(CANDLE_PANE, 'main')?.getBoundingClientRect();
+      if (!chart || !r || r.width <= 0 || r.height <= 0) return null;
+      let x = e.clientX - r.left;
+      let y = e.clientY - r.top;
+      if (!outside && (x < 0 || y < 0 || x > r.width || y > r.height)) return null;
+      x = Math.max(0, Math.min(r.width, x));
+      y = Math.max(0, Math.min(r.height, y));
+      const res = chart.convertFromPixel([{ x, y }], { paneId: CANDLE_PANE });
+      const p = Array.isArray(res) ? res[0] : res;
+      if (!p || typeof p.dataIndex !== 'number' || typeof p.value !== 'number' || !Number.isFinite(p.value)) return null;
+      // 时间吸附到整根 K 线；价格不吸附，也不用画图磁吸
+      const index = Math.round(p.dataIndex);
+      const bar = chart.getDataList()[index];
+      return { index, value: p.value, timestamp: bar?.timestamp ?? p.timestamp };
+    };
+
+    /** 起点不能压在已有画图上，免得抢走画图的点选和拖动 */
+    const onDrawing = (e: MouseEvent) => {
+      const chart = chartRef.current;
+      if (!chart) return false;
+      const r = el.getBoundingClientRect();
+      const visible = finishedOverlays().filter((o) => o.visible);
+      return erasableAt(chart, visible, null, { x: e.clientX - r.left, y: e.clientY - r.top }).length > 0;
+    };
+
+    const move = (e: MouseEvent) => {
+      const s = session;
+      const cur = measureRef.current;
+      if (!s || !cur) return false;
+      const req = reqRef.current;
+      if (req.secid !== s.secid || req.period !== s.period || !canStart()) {
+        cancel();
+        return false;
+      }
+      const p = pointAt(e, true);
+      if (!p) {
+        cancel();
+        return false;
+      }
+      if (Math.hypot(e.clientX - s.startX, e.clientY - s.startY) >= 3) s.moved = true;
+      show({ a: cur.a, b: p, active: true });
+      return true;
+    };
+
+    const finish = () => {
+      const s = session;
+      if (!s) return;
+      session = null;
+      const cur = measureRef.current;
+      // 原地点两下（没移动过）不留下空测量
+      show(s.moved && cur ? { ...cur, active: false } : null);
+    };
+
+    const cancel = () => {
+      session = null;
+      if (measureRef.current) show(null);
+    };
+
+    clearMeasureRef.current = () => {
+      const had = !!session || !!measureRef.current;
+      cancel();
+      return had;
+    };
+
+    const listeners: Array<() => void> = [];
+    const listen = (target: EventTarget, type: string, fn: (e: never) => void) => {
+      const opts = { capture: true, passive: false };
+      target.addEventListener(type, fn as EventListener, opts);
+      listeners.push(() => target.removeEventListener(type, fn as EventListener, opts));
+    };
+
+    // 任何新的点击：进行中的测量只接受本图上的左键；已定格的结果被清掉
+    listen(win, 'pointerdown', (e: PointerEvent) => {
+      if (session) {
+        if (e.pointerId !== session.pointerId || e.button !== 0 || !el.contains(e.target as Node)) cancel();
+        return;
+      }
+      suppressClick = false;
+      if (measureRef.current) show(null);
+    });
+
+    listen(el, 'pointerdown', (e: PointerEvent) => {
+      if (session) {
+        if (e.pointerId !== session.pointerId || e.button !== 0) return;
+        if (!pointAt(e, false) || !move(e)) {
+          cancel();
+          return;
+        }
+        // 第二次单击：定格
+        stop(e);
+        finish();
+        return;
+      }
+      if (e.button !== 0 || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.pointerType && e.pointerType !== 'mouse') || (e.buttons != null && e.buttons !== 1) || !canStart()) return;
+      const p = pointAt(e, false);
+      if (!p || onDrawing(e)) return;
+      stop(e);
+      suppressClick = true;
+      session = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false, ...reqRef.current };
+      show({ a: p, b: p, active: true });
+    });
+
+    // 测量用掉的点击不再交给 KLineChart（不平移、不选中画图）
+    for (const type of ['mousedown', 'mouseup', 'click', 'dblclick']) {
+      listen(el, type, (e: MouseEvent) => {
+        if (suppressClick && e.button === 0) stop(e);
+      });
+    }
+
+    listen(win, 'pointermove', (e: PointerEvent) => {
+      if (!session || e.pointerId !== session.pointerId) return;
+      if (e.buttons & ~1 || e.clientX < 0 || e.clientY < 0 || e.clientX >= win.innerWidth || e.clientY >= win.innerHeight) {
+        cancel();
+        return;
+      }
+      move(e);
+    });
+    const release = (e: MouseEvent) => {
+      if (!session || e.button !== 0) return;
+      if ('pointerId' in e && (e as PointerEvent).pointerId !== session.pointerId) return;
+      // 第一次单击松开后继续跟随鼠标，不需要一直按着
+      move(e);
+      stop(e);
+    };
+    listen(win, 'pointerup', release);
+    listen(win, 'mouseup', release);
+    listen(win, 'pointercancel', (e: PointerEvent) => {
+      if (e.pointerId === session?.pointerId) cancel();
+    });
+    for (const type of ['mouseout', 'pointerout']) {
+      listen(win, type, (e: MouseEvent) => {
+        if (!e.relatedTarget && session) cancel();
+      });
+    }
+    // 失焦只取消还没完成的测量，不清掉已定格的结果
+    for (const type of ['blur', 'pagehide']) {
+      listen(win, type, () => {
+        if (session) cancel();
+      });
+    }
+    listen(document, 'visibilitychange', () => {
+      if (document.hidden && session) cancel();
+    });
+    listen(win, 'keydown', (e: KeyboardEvent) => {
+      if (!session) return;
+      if (e.key === 'Escape') {
+        stop(e);
+        cancel();
+      } else if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) {
+        cancel();
+      }
+    });
+
+    // 平移 / 缩放后按新坐标重画
+    const chart = chartRef.current;
+    const redraw = () => {
+      if (measureRef.current) setViewTick((t) => t + 1);
+    };
+    const actions = ['onVisibleRangeChange', 'onZoom', 'onScroll'] as const;
+    for (const a of actions) chart?.subscribeAction(a, redraw);
+
+    return () => {
+      cancel();
+      clearMeasureRef.current = () => false;
+      listeners.forEach((off) => off());
+      for (const a of actions) chart?.unsubscribeAction(a, redraw);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** 把测量结果换算成主图上的像素并画出来 */
+  const renderMeasure = () => {
+    const chart = chartRef.current;
+    const wrap = wrapRef.current;
+    const pane = chart?.getDom(CANDLE_PANE, 'main');
+    if (!measure || !chart || !wrap || !pane) return null;
+    const wr = wrap.getBoundingClientRect();
+    const pr = pane.getBoundingClientRect();
+    const W = pr.width;
+    const H = pr.height;
+    if (W <= 0 || H <= 0) return null;
+    const res = chart.convertToPixel(
+      [
+        { dataIndex: measure.a.index, value: measure.a.value },
+        { dataIndex: measure.b.index, value: measure.b.value },
+      ],
+      { paneId: CANDLE_PANE },
+    );
+    const [pa, pb] = (Array.isArray(res) ? res : [res]) as Array<{ x?: number; y?: number }>;
+    if (typeof pa?.x !== 'number' || typeof pa.y !== 'number' || typeof pb?.x !== 'number' || typeof pb.y !== 'number') return null;
+    const { x: x1, y: y1 } = pa as { x: number; y: number };
+    const { x: x2, y: y2 } = pb as { x: number; y: number };
+    const up = measure.b.value >= measure.a.value;
+    const color = up ? colors.up : colors.down;
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    const dx = Math.sign(x2 - x1);
+    const dy = Math.sign(y2 - y1);
+    const lines = measurementText(measurementStats(measure.a, measure.b), precision);
+    // 标签：上涨放在框上方，下跌放在框下方，并夹在图表范围内
+    const lw = Math.min(W - 8, Math.max(...lines.map(textWidth)) + 14);
+    const lh = 38;
+    let ly = up ? Math.min(y1, y2) - 10 - lh : Math.max(y1, y2) + 10;
+    ly = Math.max(4, Math.min(H - lh - 4, ly));
+    const lx = Math.max(4, Math.min(W - lw - 4, mx - lw / 2));
+    return (
+      <div className="shift-measure" style={{ left: pr.left - wr.left, top: pr.top - wr.top, width: W, height: H }}>
+        <svg width={W} height={H} shapeRendering="crispEdges">
+          <rect
+            x={Math.min(x1, x2)}
+            y={Math.min(y1, y2)}
+            width={Math.abs(x2 - x1)}
+            height={Math.abs(y2 - y1)}
+            fill={color}
+            fillOpacity={0.14}
+            stroke={color}
+            strokeOpacity={0.5}
+          />
+          <g stroke={color} strokeWidth={2} fill="none">
+            <line x1={mx} y1={y1} x2={mx} y2={y2} />
+            <line x1={x1} y1={my} x2={x2} y2={my} />
+            {dx !== 0 && <polyline points={`${x2 - dx * 7},${my - 5} ${x2},${my} ${x2 - dx * 7},${my + 5}`} />}
+            {dy !== 0 && <polyline points={`${mx - 5},${y2 - dy * 7} ${mx},${y2} ${mx + 5},${y2 - dy * 7}`} />}
+          </g>
+        </svg>
+        <div className="shift-measure-label" style={{ left: lx, top: ly, width: lw, background: color }}>
+          <div>{lines[0]}</div>
+          <div>{lines[1]}</div>
+        </div>
+      </div>
+    );
+  };
 
   // 磁吸 / 锁定 / 隐藏 应用到所有画图
   useEffect(() => {
@@ -631,8 +926,12 @@ export function KlineChart({
   }, [liveTick]);
 
   return (
-    <div className={`kline ${drawing.tool ? 'is-drawing' : ''} ${erasing ? 'is-erasing' : ''}`}>
+    <div
+      ref={wrapRef}
+      className={`kline ${drawing.tool ? 'is-drawing' : ''} ${erasing ? 'is-erasing' : ''} ${measure?.active ? 'is-measuring' : ''}`}
+    >
       <div className="kline-canvas" ref={elRef} />
+      {renderMeasure()}
       {status === 'ok' && chartRef.current && (
         <ChartLegend
           chart={chartRef.current}

@@ -136,6 +136,9 @@ export function ChartPanel({
       if (document.querySelector('.modal-mask')) return;
       if (e.key === 'Escape') {
         if (prompt) cancelPrompt();
+        else if (klineRef.current?.clearMeasure()) {
+          /* 先清掉 Shift 临时测量 */
+        }
         else if (tool) setTool(null);
         else if (selected) klineRef.current?.deselect();
         else if (focus) onToggleFocus();
@@ -249,8 +252,8 @@ export function ChartPanel({
         {isK && !activeTool && (
           <span className="muted kline-hint">
             {L(
-              '前复权 · 滚轮缩放 · 拖动平移 · 单击画图调样式 · 按住滚轮擦除画图',
-              'Adj · Scroll zoom · Drag pan · Click drawing to style · Hold middle-click to erase',
+              '前复权 · 滚轮缩放 · 拖动平移 · Shift+单击测量 · 单击画图调样式 · 按住滚轮擦除画图',
+              'Adj · Scroll zoom · Drag pan · Shift+click to measure · Click drawing to style · Hold middle-click to erase',
             )}
           </span>
         )}

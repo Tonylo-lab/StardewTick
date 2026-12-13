@@ -23,6 +23,7 @@
     "test": "node --test \"test/*.test.cjs\"",
     "screenshot": "node scripts/screenshot.mjs",
     "e2e": "vite build && node scripts/e2e-drawing.mjs",
+    "e2e:measure": "vite build && node scripts/e2e-measure.mjs",
     "dist": "vite build && electron-builder --win portable --x64",
     "dist:dir": "vite build && electron-builder --win dir --x64"
   },

@@ -688,7 +688,10 @@ export default function App() {
 
   return (
     <div className={`app season-${season} ${focus ? 'is-focus' : ''}`} style={style}>
-      <TitleBar mini={false} demo={demo} onToggleMini={toggleMini} onOpenSettings={() => setShowSettings(true)} onOpenCalendar={openCalendar} />
+      {/* 专注看盘：去掉标题牌、木框和状态栏，只留盘面 */}
+      {!focus && (
+        <TitleBar mini={false} demo={demo} onToggleMini={toggleMini} onOpenSettings={() => setShowSettings(true)} onOpenCalendar={openCalendar} />
+      )}
       <main className={`layout ${focus ? 'is-focus' : ''}`}>
         <Watchlist
           api={api}
@@ -764,7 +767,7 @@ export default function App() {
           onViewShipping={() => track('shipping')}
         />
       </main>
-      <StatusBar conn={conn} now={now} refreshSec={settings.refreshSec} />
+      {!focus && <StatusBar conn={conn} now={now} refreshSec={settings.refreshSec} />}
       {!focus && <Ground chicken={settings.chicken} />}
       {settings.seasonFx && !focus && <SeasonFx season={season} />}
       {showSettings && <SettingsDialog settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)} />}

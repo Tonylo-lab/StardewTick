@@ -14,6 +14,8 @@ const MINI_SIZE = { width: 340, height: 520, minWidth: 300, minHeight: 360 };
 /** @type {BrowserWindow | null} */
 let win = null;
 let normalBounds = null;
+/** 进入迷你模式前窗口是否最大化，退出时恢复 */
+let wasMaximized = false;
 
 // 截图/测试时使用独立的数据目录，避免改动用户真实的自选、画图等数据
 if (process.env.PELICAN_USER_DATA) {
@@ -66,7 +68,10 @@ function createWindow() {
   }
 
   win.once('ready-to-show', () => {
-    if (!SCREENSHOT) win.show();
+    if (SCREENSHOT) return;
+    // 启动即最大化（铺满工作区，不遮任务栏）
+    win.maximize();
+    win.show();
   });
 
   if (SCREENSHOT) {
@@ -130,17 +135,19 @@ async function runActions(wc) {
       }
       const [x, y] = target;
       const button = a.rclick ? 'right' : 'left';
+      // {"click": ..., "shift": true}：按住 Shift 点击（测试 Shift 临时测量）
+      const modifiers = a.shift ? ['shift'] : [];
       // 像真人一样分几步移动过去
       for (let i = 3; i >= 1; i--) {
-        wc.sendInputEvent({ type: 'mouseMove', x: x - i * 6, y: y - i * 4 });
+        wc.sendInputEvent({ type: 'mouseMove', x: x - i * 6, y: y - i * 4, modifiers });
         await sleep(30);
       }
-      wc.sendInputEvent({ type: 'mouseMove', x, y });
+      wc.sendInputEvent({ type: 'mouseMove', x, y, modifiers });
       await sleep(80);
       if (!a.move) {
-        wc.sendInputEvent({ type: 'mouseDown', x, y, button, clickCount: 1 });
+        wc.sendInputEvent({ type: 'mouseDown', x, y, button, clickCount: 1, modifiers });
         await sleep(40);
-        wc.sendInputEvent({ type: 'mouseUp', x, y, button, clickCount: 1 });
+        wc.sendInputEvent({ type: 'mouseUp', x, y, button, clickCount: 1, modifiers });
       }
     } else if (a.drag) {
       let coords = a.drag;
@@ -220,7 +227,8 @@ ipcMain.on('win:close', () => win && win.close());
 ipcMain.handle('win:set-mini', (_e, mini) => {
   if (!win) return false;
   if (mini) {
-    if (win.isMaximized()) win.unmaximize();
+    wasMaximized = win.isMaximized();
+    if (wasMaximized) win.unmaximize();
     normalBounds = win.getBounds();
     win.setMinimumSize(MINI_SIZE.minWidth, MINI_SIZE.minHeight);
     win.setSize(MINI_SIZE.width, MINI_SIZE.height);
@@ -230,6 +238,7 @@ ipcMain.handle('win:set-mini', (_e, mini) => {
     win.setMinimumSize(NORMAL_SIZE.minWidth, NORMAL_SIZE.minHeight);
     if (normalBounds) win.setBounds(normalBounds);
     else win.setSize(NORMAL_SIZE.width, NORMAL_SIZE.height);
+    if (wasMaximized) win.maximize();
   }
   return mini;
 });

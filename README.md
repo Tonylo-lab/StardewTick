@@ -26,8 +26,9 @@ And behind the cozy pixel art is **real market data** across **China A-shares, H
 | ✏️ **28 Drawing Tools** | TradingView-style left toolbar in 6 groups: trendlines/rays/channels, horizontal/vertical lines, Fibonacci retracement/extension, shapes/brush, ABCD/XABCD/Elliott waves, text/callout/price range measure — with magnet snap, continuous drawing, lock, hide, and per-symbol auto-save |
 | 🎨 **Drawing Style Bar** | Click any drawing to pop up its style bar: preset & custom colors, line width (1–4px), solid / dashed / dotted lines, shape fill toggle, and font size |
 | 🧽 **Middle-Click Eraser** | Hold the mouse wheel (middle button) and drag across drawings to erase them — indicators stay untouched |
+| 📏 **Shift-Click Measure** | Hold `Shift` and click on the K-line chart to quickly preview price delta, percentage change, bar count, and duration without saving a drawing |
 | ⭐ **Floating Favorites Bar** | Star your favorite drawing tools to pin them on a draggable floating bar (constrained within the chart pane in normal mode, free anywhere in focus mode) |
-| 🔲 **Focus Mode** | Press `F` (or click Focus) to expand the chart fullscreen; `Esc` to exit, `↑` `↓` to cycle through your watchlist |
+| 🔲 **Focus Mode** | Press `F` (or click Focus) to hide the title bar, wooden frames, and status bar so the chart fills the entire window; `Esc` to exit, `↑` `↓` to cycle through your watchlist |
 | 🧾 **Local Paper Trading** | Practice with virtual funds: limit & market orders, CN 100-share lots & T+1 settlement, commission & stamp duty, reference FX conversion, and full order ledger — **strictly local, never connects to any broker** |
 | 📅 **Town Calendar** | FOMC meetings, US & CN macro releases, exchange holidays, futures expiry, online earnings schedules (A-shares & US), seasonal transitions, and custom local notes |
 | 📋 **Bulletin Board Quests** | 3 daily quests encouraging healthy market habits (journaling, reviewing watchlist, checking macro calendar, not chasing market orders) with hearts and streaks |
@@ -72,8 +73,9 @@ And behind the cozy pixel art is **real market data** across **China A-shares, H
 
 | Action | Effect |
 |---|---|
-| `F` | Toggle Focus Mode (fullscreen chart) |
-| `Esc` | Cancel active drawing → Deselect drawing → Exit Focus Mode |
+| `F` | Toggle Focus Mode (borderless full-window chart) |
+| `Shift + Click` | Quick temporary measure on K-line chart (move to preview, click again to freeze, click elsewhere or `Esc` to clear) |
+| `Esc` | Clear measurement → Cancel active drawing → Deselect drawing → Exit Focus Mode |
 | Hold Middle Mouse & Drag | Eraser: wipe drawings you brush over (ignores indicators and locked drawings) |
 | Click Drawing | Select drawing and show its floating style bar (color, width, solid/dashed/dotted, fill, font size) |
 | `Delete` / `Backspace` | Delete selected drawing |
@@ -99,6 +101,7 @@ pnpm install        # Install dependencies
 pnpm dev            # Development mode with hot reload
 pnpm test           # Run offline unit tests (quote & parser logic)
 pnpm e2e            # End-to-end test for drawing, eraser, styles, favorites bar & focus mode (online)
+pnpm e2e:measure    # End-to-end test for Shift-click quick measurement & borderless focus mode (online)
 pnpm typecheck      # TypeScript type check
 pnpm dist           # Build Windows portable exe into release/
 ```
@@ -156,6 +159,7 @@ src/renderer/
     town.ts             Original townsfolk personas
     drawingTools.ts     28 drawing tools, groups & style helpers
     overlays.ts         12 custom KLineChart overlays (arrow, shapes, fib ext, measure, waves...)
+    measure.ts          Shift-click temporary measurement calculations & formatting
     eraser.ts           Hit-testing geometry for middle-click wheel eraser
     indicators.ts       30-indicator catalog + custom ATR, Donchian Channel & ENE
     demo.ts             Offline demo companies & random-walk simulator
