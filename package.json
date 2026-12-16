@@ -1,8 +1,8 @@
 {
   "name": "stardew-tick",
   "productName": "StardewTick",
-  "version": "0.1.0",
-  "description": "A cozy pixel-art open-source desktop stock viewer inspired by Stardew Valley — real-time CN, HK & US quotes, K-line charts, drawing tools, paper trading, and town calendar.",
+  "version": "0.1.1",
+  "description": "A cozy pixel-art open-source desktop market viewer inspired by Stardew Valley — CN, HK & US stocks, crypto spot markets, K-line charts, drawing tools, paper trading, and town calendar.",
   "author": "Tonylo-lab",
   "license": "MIT",
   "homepage": "https://github.com/Tonylo-lab/StardewTick#readme",
@@ -24,6 +24,7 @@
     "screenshot": "node scripts/screenshot.mjs",
     "e2e": "vite build && node scripts/e2e-drawing.mjs",
     "e2e:measure": "vite build && node scripts/e2e-measure.mjs",
+    "e2e:market": "vite build && node scripts/e2e-market-review.mjs",
     "dist": "vite build && electron-builder --win portable --x64",
     "dist:dir": "vite build && electron-builder --win dir --x64"
   },

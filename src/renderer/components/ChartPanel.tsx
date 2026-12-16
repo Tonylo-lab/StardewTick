@@ -10,6 +10,7 @@ import { useStored } from '../lib/storage';
 import type { KPeriod, Quote, Trends, WatchItem } from '../types';
 import { DrawingStyleBar, DrawingToolbar, FavoritesBar, TextPrompt, type ToolbarState } from './DrawingToolbar';
 import { IndicatorDialog } from './IndicatorDialog';
+import { ExchangeBadge } from './ExchangeBadge';
 import { IntradayChart, type ChartColors } from './IntradayChart';
 import { KlineChart, type KlineHandle, type SelectedDrawing } from './KlineChart';
 import { Empty, Panel, PixelButton, Tabs } from './ui';
@@ -183,7 +184,7 @@ export function ChartPanel({
             >
               {watch.map((w) => (
                 <option key={w.secid} value={w.secid}>
-                  {stockName(w.secid, w.name)} {w.code}
+                  {stockName(w.secid, w.name)} {w.market === 'CRYPTO' ? w.secid.split(':')[1].toUpperCase() : w.code}
                 </option>
               ))}
               {!watch.some((w) => w.secid === item.secid) && <option value={item.secid}>{itemName}</option>}
@@ -191,15 +192,15 @@ export function ChartPanel({
           ) : (
             <span className="name">{itemName}</span>
           )}
-          <span className="code">{item.code}</span>
+          <span className="code">{item.market === 'CRYPTO' ? <ExchangeBadge secid={item.secid} /> : item.code}</span>
           <span
             className={`state state-${state}`}
-            title={L(
+            title={item.market === 'CRYPTO' ? L('现货全天交易，分时图按 UTC 划日', '24/7 spot trading; intraday chart uses UTC') : L(
               '按交易时段和已知的休市日推算；A 股、港股的农历节日安排以交易所公告为准',
               'Based on trading sessions and known exchange holidays; lunar holidays for CN/HK follow official notices',
             )}
           >
-            {MARKET_NAMES[item.market]} · {STATE_LABELS[state]}
+            {MARKET_NAMES[item.market]} · {item.market === 'CRYPTO' ? '24/7' : STATE_LABELS[state]}
           </span>
         </div>
         <div className={`chart-price ${dirClass(q?.pct)}`}>

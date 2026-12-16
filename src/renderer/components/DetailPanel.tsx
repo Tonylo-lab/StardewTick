@@ -39,21 +39,23 @@ export function DetailPanel({
     );
   }
   const q = quote;
+  const crypto = item.market === 'CRYPTO';
   const p = q?.precision ?? 2;
   const amp = q && q.high !== null && q.low !== null && q.preClose ? ((q.high - q.low) / q.preClose) * 100 : null;
 
   return (
     <Panel className="detail" title={<><Icon name="coin" /> {L('行情详情', 'Quote Details')}</>}>
       <div className="detail-grid">
-        <Cell label={L('今开', 'Open')} value={fmtPrice(q?.open, p)} cls={dirClass(q && q.open !== null && q.preClose ? q.open - q.preClose : 0)} />
-        <Cell label={L('昨收', 'Prev')} value={fmtPrice(q?.preClose, p)} />
+        <Cell label={crypto ? L('24h 开盘', '24h open') : L('今开', 'Open')} value={fmtPrice(q?.open, p)} cls={dirClass(q && q.open !== null && q.preClose ? q.open - q.preClose : 0)} />
+        {crypto ? <Cell label={L('24h 涨跌', '24h change')} value={fmtPct(q?.pct)} cls={dirClass(q?.pct)} /> : <Cell label={L('昨收', 'Prev')} value={fmtPrice(q?.preClose, p)} />}
         <Cell label={L('最高', 'High')} value={fmtPrice(q?.high, p)} cls={dirClass(q && q.high !== null && q.preClose ? q.high - q.preClose : 0)} />
         <Cell label={L('最低', 'Low')} value={fmtPrice(q?.low, p)} cls={dirClass(q && q.low !== null && q.preClose ? q.low - q.preClose : 0)} />
         <Cell label={L('成交量', 'Vol')} value={q ? fmtVolume(q.volume, q.market) : '--'} />
         <Cell label={L('成交额', 'Turn.')} value={fmtBig(q?.amount)} />
         <Cell label={L('振幅', 'Amp')} value={amp === null ? '--' : `${amp.toFixed(2)}%`} />
-        <Cell label={L('币种', 'CCY')} value={CURRENCY[item.market]} />
+        <Cell label={L('币种', 'CCY')} value={crypto ? item.code.split('/')[1] : CURRENCY[item.market]} />
       </div>
+      {crypto ? <AlertBox key={item.secid} quote={q} alert={alert} onChange={onAlert} /> : <>
       <Tabs<DetailTab>
         className="detail-tabs"
         value={tab}
@@ -76,6 +78,7 @@ export function DetailPanel({
       {tab === 'paper' && <PaperTrade item={item} quote={q} quotes={quotes} account={paper} onAccount={onPaper} />}
       {tab === 'holding' && <HoldingBox key={`h-${item.secid}`} quote={q} holding={holding} onChange={onHolding} />}
       {tab === 'alert' && <AlertBox key={`a-${item.secid}`} quote={q} alert={alert} onChange={onAlert} />}
+      </>}
     </Panel>
   );
 }

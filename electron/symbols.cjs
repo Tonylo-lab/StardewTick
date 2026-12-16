@@ -12,6 +12,14 @@
 const { L } = require('./i18n.cjs');
 
 const SECID_RE = /^\d{1,3}\.[A-Za-z0-9._-]{1,20}$/;
+const CRYPTO_RE = /^crypto:(binance|bybit|okx):([A-Z0-9]{1,24}):([A-Z0-9]{1,24})$/u;
+
+function cryptoPair(secid) {
+  const m = typeof secid === 'string' && CRYPTO_RE.exec(secid);
+  if (!m) return null;
+  const [, exchange, base, quote] = m;
+  return { secid, exchange, base, quote, symbol: exchange === 'okx' ? `${base}-${quote}` : base + quote };
+}
 
 /** 支持的全球指数：secid -> { market, tencent, name, nameEn } */
 const INDEX_MAP = {
@@ -24,8 +32,9 @@ const INDEX_MAP = {
 
 const US_SUFFIX = { 105: 'OQ', 106: 'N', 107: 'AM' };
 
-/** @returns {'A'|'HK'|'US'|null} */
+/** @returns {'A'|'HK'|'US'|'CRYPTO'|null} */
 function marketOfSecid(secid) {
+  if (cryptoPair(secid)) return 'CRYPTO';
   if (INDEX_MAP[secid]) return INDEX_MAP[secid].market;
   const n = Number(String(secid).split('.')[0]);
   if (n === 0 || n === 1) return 'A';
@@ -35,6 +44,7 @@ function marketOfSecid(secid) {
 }
 
 function assertSecid(secid) {
+  if (cryptoPair(secid)) return secid;
   if (typeof secid !== 'string' || !SECID_RE.test(secid)) {
     throw new Error(L(`无效的证券代码: ${String(secid)}`, `Invalid symbol: ${String(secid)}`));
   }
@@ -78,6 +88,7 @@ function fromTencentHint(market, code) {
 }
 
 module.exports = {
+  cryptoPair,
   SECID_RE,
   INDEX_MAP,
   marketOfSecid,

@@ -100,16 +100,14 @@ export function SettingsDialog({
               ]}
             />
           </Row>
-          <Row label={L('行情数据', 'Data Source')}>
+          <Row label={L('行情模式', 'Quote Mode')}>
             <Tabs
-              value={hasBridge ? settings.dataSource : 'demo'}
+              value={hasBridge && settings.dataSource !== 'demo' ? 'auto' : 'demo'}
               onChange={(v) => set('dataSource', v)}
               options={
                 hasBridge
                   ? [
-                      { value: 'auto', label: L('自动', 'Auto'), title: L('优先腾讯，失败自动切换东方财富', 'Prefer Tencent, auto-fallback to EastMoney') },
-                      { value: 'tencent', label: L('腾讯优先', 'Tencent') },
-                      { value: 'eastmoney', label: L('东财优先', 'EastMoney') },
+                      { value: 'auto', label: L('实盘', 'Live') },
                       { value: 'demo', label: L('演示', 'Demo'), title: L('不联网，使用虚构的小镇公司', 'Offline mode with fictional town companies') },
                     ]
                   : [{ value: 'demo', label: L('演示（浏览器中只能使用演示数据）', 'Demo (browser preview only)') }]
@@ -181,8 +179,8 @@ export function SettingsDialog({
             </p>
             <p>
               {L(
-                '行情来自腾讯财经、东方财富的公开网页接口，可能延迟或出错，仅供学习与娱乐参考，',
-                'Quotes come from public web endpoints (Tencent / EastMoney) and may be delayed or inaccurate. For education and fun only—',
+                '行情可能延迟或出错，仅供学习与娱乐参考，',
+                'Quotes may be delayed or inaccurate. For education and fun only—',
               )}
               <b>{L('不构成任何投资建议', 'not investment advice')}</b>
               {L('。模拟交易仅在本地记账，不连接任何券商。', '. Paper trading is strictly local and never connects to any broker.')}

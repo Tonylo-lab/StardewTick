@@ -209,7 +209,7 @@ function wrap(fn) {
   };
 }
 
-ipcMain.handle('market:search', wrap((kw) => market.search(kw)));
+ipcMain.handle('market:search', wrap((kw, exchange) => market.search(kw, exchange)));
 ipcMain.handle('market:quotes', wrap((ids) => market.quotes(ids)));
 ipcMain.handle('market:trends', wrap((id) => market.trends(id)));
 ipcMain.handle('market:kline', wrap((id, period, limit) => market.kline(id, period, limit)));

@@ -112,25 +112,35 @@ export function ChartLegend({
       }
     }
     const active = editing?.pane === pane && editing.name === cfg.name;
+    const removeLabel = L(`移除 ${cfg.name} 指标`, `Remove ${cfg.name} indicator`);
     return (
       <div key={`${pane}-${cfg.name}`} className={`lg-row ${cfg.hidden ? 'is-hidden' : ''}`}>
-        <button
-          type="button"
-          className={`lg-name ${active ? 'is-active' : ''}`}
-          title={L('点击修改参数、颜色', 'Click to edit parameters & colors')}
-          onClick={(e) => openEditor(e, pane, cfg.name)}
-        >
-          {label}
-        </button>
-        {values.map((v) => (
-          <span key={v.title} className="lg-val">
-            <span style={{ color: v.color }}>{v.title}</span> {v.text}
-          </span>
-        ))}
-        {!collapsed && (
-          <span className="lg-tools">
+        <span className="lg-controls">
+          <button
+            type="button"
+            className={`lg-name ${active ? 'is-active' : ''}`}
+            title={L('点击修改参数、颜色', 'Click to edit parameters & colors')}
+            onClick={(e) => openEditor(e, pane, cfg.name)}
+          >
+            {label}
+          </button>
+          <button
+            type="button"
+            className="lg-action lg-remove"
+            title={removeLabel}
+            aria-label={removeLabel}
+            onClick={(e) => {
+              e.stopPropagation();
+              sfx.trash();
+              update(pane, cfg.name, null);
+            }}
+          >
+            ×
+          </button>
+          {!collapsed && (
             <button
               type="button"
+              className="lg-action"
               title={cfg.hidden ? L('显示', 'Show') : L('隐藏', 'Hide')}
               onClick={(e) => {
                 e.stopPropagation();
@@ -140,19 +150,13 @@ export function ChartLegend({
             >
               {cfg.hidden ? '◌' : '◉'}
             </button>
-            <button
-              type="button"
-              title={L('删除这个指标', 'Remove indicator')}
-              onClick={(e) => {
-                e.stopPropagation();
-                sfx.trash();
-                update(pane, cfg.name, null);
-              }}
-            >
-              ×
-            </button>
+          )}
+        </span>
+        {values.map((v) => (
+          <span key={v.title} className="lg-val">
+            <span style={{ color: v.color }}>{v.title}</span> {v.text}
           </span>
-        )}
+        ))}
       </div>
     );
   };

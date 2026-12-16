@@ -1,5 +1,7 @@
-export type Market = 'A' | 'HK' | 'US';
-export type SourceId = 'tencent' | 'eastmoney' | 'demo';
+export type EquityMarket = 'A' | 'HK' | 'US';
+export type Market = EquityMarket | 'CRYPTO';
+export type Exchange = 'binance' | 'bybit' | 'okx';
+export type SourceId = 'tencent' | 'eastmoney' | 'demo' | Exchange;
 
 export interface SearchResult {
   secid: string;
@@ -120,7 +122,7 @@ declare global {
     pelican?: {
       isElectron: true;
       market: {
-        search(keyword: string): Promise<ApiResult<SearchResult[]>>;
+        search(keyword: string, exchange?: Exchange): Promise<ApiResult<SearchResult[]>>;
         quotes(secids: string[]): Promise<ApiResult<Quote[]>>;
         trends(secid: string): Promise<ApiResult<Trends>>;
         kline(secid: string, period: KPeriod, limit: number): Promise<ApiResult<Kline>>;

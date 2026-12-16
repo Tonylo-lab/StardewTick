@@ -10,7 +10,7 @@
 
 Open it and step into a warm wooden town exchange: your watchlist hangs on the left timber frame, crisp pixel charts sit on parchment in the middle, paper trading sits on the right, a town bulletin board with daily quests and a shipping bin rests below, and a tiny pixel chicken strolls across the seasonal grass at the bottom.
 
-And behind the cozy pixel art is **real market data** across **China A-shares, Hong Kong, and US stocks**.
+And behind the cozy pixel art is **real market data** across **China A-shares, Hong Kong, US stocks, and Binance / Bybit / OKX crypto spot markets**.
 
 ---
 
@@ -20,6 +20,8 @@ And behind the cozy pixel art is **real market data** across **China A-shares, H
 |---|---|
 | 📈 **Real Market Quotes** | Live quotes for China A-shares (SSE / SZSE / BSE, indexes, ETFs), Hong Kong stocks, and US stocks |
 | 🔍 **Fast Search** | Search by ticker, Chinese name, or pinyin initials (e.g. `AAPL`, `00700`, `gzmt`) |
+| 🪙 **Crypto Spot Markets** | Binance first, plus Bybit and OKX. Search `BTC` in All or Crypto to see exchange-logo-labelled pairs, with 24/7 quotes, UTC intraday charts, daily/weekly/monthly candles and price alerts — view-only, no trading-account connection |
+| ✕ **Quick Indicator Removal** | Hover over an indicator name to reveal its close button; one click removes and saves the change, including sub-panes and collapsed legends |
 | 🖍 **Pixel Intraday Chart** | Low-res canvas with nearest-neighbor scaling for true pixel-block lines, VWAP, previous-close line, volume bars, and crosshair |
 | 🕯 **K-Line Charts** | Daily / Weekly / Monthly forward-adjusted candlesticks with scroll zoom and drag pan |
 | 📊 **30 Indicators + Interactive Legend** | Click any indicator right on the K-line legend to edit periods, add/remove lines (MA/EMA/VOL/RSI/BIAS/WR), customize per-line colors & widths, toggle visibility, or remove — or open the searchable 30-indicator catalog |
@@ -35,7 +37,7 @@ And behind the cozy pixel art is **real market data** across **China A-shares, H
 | 📦 **Shipping Bin** | End-of-day harvest receipt per market grading your watchlist crops (Gold Star / Thriving / Steady / Wilted / Crow Attack) alongside daily paper-trading P&L |
 | 💬 **Villager Messages** | Original townsfolk announce market bells, price alerts, paper fills, quest rewards, connection recovery, and Granny Lin's cool-down reminders |
 | 🍂 **Full Four-Season Themes** | Complete Spring / Summer / Fall / Winter visual themes (wood frames, parchment tint, floor tiles, ground, plaques, and toggleable falling petals, leaves, or snow) that can follow the calendar automatically |
-| 🌏 **Global Markets Board** | Live open/closed/holiday status and local clocks for CN, HK, and US exchanges, plus clickable SSE, HSI, and NASDAQ indexes |
+| 🌏 **Global Markets Board** | Live open/closed/holiday status and local clocks for CN, HK, and US exchanges, plus clickable SSE, HSI, and S&P 500 indexes |
 | 🔔 **Price Alerts & Manual Holdings** | One-shot above/below price alerts with bell SFX & desktop notifications; manual position tracker for real holdings |
 | 📔 **Market Journal** | Daily auto-saved trading diary stored locally |
 | 📌 **Mini Mode** | Shrink into a compact always-on-top corner widget |
@@ -88,6 +90,8 @@ And behind the cozy pixel art is **real market data** across **China A-shares, H
 
 Go to [Releases](https://github.com/Tonylo-lab/StardewTick/releases) and download `StardewTick-x.y.z-portable.exe` (Windows x64 portable — double-click to run, no installer needed).
 
+Current version: **v0.1.1** · [Changelog](CHANGELOG.md). Settings show Live / Demo mode only; stock quote routing is managed internally. Exchange availability depends on your network and region, and quotes may be delayed.
+
 > Windows SmartScreen may warn about an "Unknown publisher" because this open-source hobby project does not purchase a commercial code-signing certificate. Click **More info → Run anyway** to launch.
 
 ---
@@ -102,6 +106,7 @@ pnpm dev            # Development mode with hot reload
 pnpm test           # Run offline unit tests (quote & parser logic)
 pnpm e2e            # End-to-end test for drawing, eraser, styles, favorites bar & focus mode (online)
 pnpm e2e:measure    # End-to-end test for Shift-click quick measurement & borderless focus mode (online)
+pnpm e2e:market     # End-to-end test for BTC venue search, settings & hover-to-remove indicators (online)
 pnpm typecheck      # TypeScript type check
 pnpm dist           # Build Windows portable exe into release/
 ```

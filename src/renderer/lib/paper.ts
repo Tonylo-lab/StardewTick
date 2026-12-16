@@ -13,7 +13,7 @@ import { L } from './i18n';
 import { localTime, marketState } from './marketClock';
 import type { Market, Quote, WatchItem } from '../types';
 
-export const FX: Record<Market, number> = { A: 1, HK: 0.92, US: 7.2 };
+export const FX: Record<Market, number> = { A: 1, HK: 0.92, US: 7.2, CRYPTO: NaN }; // no equity-account FX for crypto pairs
 export function fxNote() {
   return L('港股、美股按参考汇率折算：1 港元 ≈ 0.92 元，1 美元 ≈ 7.2 元', 'HK/US stocks convert at fixed reference rates: 1 HKD ≈ 0.92 CNY, 1 USD ≈ 7.2 CNY');
 }
@@ -145,6 +145,7 @@ export interface PlaceInput {
 export function placeOrder(acc: PaperAccount, input: PlaceInput, id: string, now = Date.now()): PaperAccount | string {
   const { item, side, type, qty } = input;
   const price = input.price;
+  if (item.market === 'CRYPTO') return L('加密货币仅支持看盘', 'Crypto pairs are view-only');
   if (isIndexItem(item)) return L('指数不能直接买卖，可以买对应的 ETF', 'Indexes cannot be traded directly—try a tracking ETF instead');
   if (!Number.isFinite(qty) || qty <= 0 || Math.floor(qty) !== qty) return L('数量要是正整数', 'Quantity must be a positive integer');
   if (!Number.isFinite(price) || price <= 0) return L('价格无效', 'Invalid price');

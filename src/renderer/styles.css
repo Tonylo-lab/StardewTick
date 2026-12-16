@@ -458,6 +458,9 @@ b { font-weight: normal; }
 .search-results .act { grid-area: act; color: var(--accent); text-align: right; }
 
 .watch-tabs { flex: none; }
+.watch-tabs .px-btn { min-width: 0; flex: 1; padding-inline: 2px; }
+.exchange-badge { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; vertical-align: middle; font-size: 12px; }
+.exchange-badge svg { flex: none; }
 
 .watch-list {
   flex: 1;
@@ -1071,7 +1074,7 @@ b { font-weight: normal; }
 .lg-name,
 .lg-toggle,
 .lg-add,
-.lg-tools button {
+.lg-action {
   pointer-events: auto;
   height: 18px;
   padding: 0 4px;
@@ -1088,11 +1091,12 @@ b { font-weight: normal; }
 .lg-toggle:hover { border-color: var(--ink); }
 .lg-add { color: var(--line); border: 1px dashed var(--rule); }
 .lg-add:hover { border-color: var(--line); background: var(--paper-hi); }
-.lg-tools { display: inline-flex; gap: 0; opacity: 0; }
-.lg-row:hover .lg-tools { opacity: 1; }
-.lg-tools button { padding: 0 3px; color: var(--ink-2); }
-.lg-tools button:hover { background: var(--hover); color: var(--ink); }
-.lg-tools button:last-child:hover { background: #c4552f; color: #fff; }
+.lg-controls { display: inline-flex; align-items: center; }
+.lg-action { width: 20px; padding: 0; color: var(--ink-2); opacity: 0; pointer-events: none; }
+.lg-controls:where(:hover, :focus-within) .lg-action { opacity: 1; pointer-events: auto; }
+@media (hover: none) { .lg-action { opacity: 1; pointer-events: auto; } }
+.lg-action:hover { background: var(--hover); color: var(--ink); }
+.lg-remove:hover, .lg-remove:focus-visible { background: #a33c20; color: #fff; }
 .chart-legend.is-collapsed .lg-row { gap: 0 4px; }
 
 .lg-editor {

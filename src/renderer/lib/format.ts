@@ -3,7 +3,7 @@ import { L, isEn, monthDay } from './i18n';
 
 export function fmtPrice(v: number | null | undefined, precision = 2): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '--';
-  return v.toFixed(Math.max(0, Math.min(4, precision)));
+  return v.toFixed(Math.max(0, Math.min(12, precision)));
 }
 
 export function fmtPct(v: number | null | undefined): string {
@@ -36,12 +36,14 @@ export function fmtBig(v: number | null | undefined, digits = 2): string {
 /** 成交量：A 股习惯用“手”，港美股用“股” */
 export function fmtVolume(v: number | null | undefined, market: Market): string {
   if (v === null || v === undefined) return '--';
+  if (market === 'CRYPTO') return v.toLocaleString('en-US', { maximumFractionDigits: 8 });
   return market === 'A'
     ? L(`${fmtBig(v / 100)}手`, `${fmtBig(v / 100)} lots`)
     : L(`${fmtBig(v)}股`, `${fmtBig(v)} sh`);
 }
 
 export const CURRENCY: Record<Market, string> = {
+  CRYPTO: '', // use the pair's quote asset instead
   get A() {
     return L('元', 'CNY');
   },

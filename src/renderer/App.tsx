@@ -217,7 +217,7 @@ export default function App() {
         }
       }
       if (stopped) return;
-      const anyOpen = (['A', 'HK', 'US'] as Market[]).some((m) => isTrading(m));
+      const anyOpen = ids.some(id => id.startsWith('crypto:')) || (['A', 'HK', 'US'] as const).some((m) => isTrading(m));
       const hidden = document.visibilityState === 'hidden';
       let delay = anyOpen && !hidden ? settings.refreshSec : 60;
       if (failures > 0) delay = Math.min(120, Math.max(delay, 5) * 2 ** Math.min(failures - 1, 4));
@@ -560,7 +560,7 @@ export default function App() {
     items: [],
   });
   const earningsKey = useMemo(
-    () => `${lang}:${[...new Set([...watch.map((w) => w.secid), ...BIG_COMPANIES.map((b) => b.secid)])].sort().join(',')}`,
+    () => `${lang}:${[...new Set([...watch.filter(w => w.market !== 'CRYPTO').map((w) => w.secid), ...BIG_COMPANIES.map((b) => b.secid)])].sort().join(',')}`,
     [watch, lang],
   );
   useEffect(() => {

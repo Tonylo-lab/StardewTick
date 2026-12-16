@@ -8,6 +8,7 @@ import { L, monthDay } from './i18n';
  * 所以界面上同时显示行情时间，用户能看出数据是否在更新。
  */
 export const SESSIONS: Record<Market, Array<[number, number]>> = {
+  CRYPTO: [[0, 1439]],
   A: [
     [9 * 60 + 30, 11 * 60 + 30],
     [13 * 60, 15 * 60],
@@ -20,12 +21,14 @@ export const SESSIONS: Record<Market, Array<[number, number]>> = {
 };
 
 export const ZONES: Record<Market, string> = {
+  CRYPTO: 'UTC',
   A: 'Asia/Shanghai',
   HK: 'Asia/Hong_Kong',
   US: 'America/New_York',
 };
 
 export const MARKET_NAMES: Record<Market, string> = {
+  get CRYPTO() { return L('加密', 'Crypto'); },
   get A() {
     return L('A股', 'CN');
   },
@@ -118,6 +121,7 @@ export function zonedToUtc(market: Market, date: string, hhmm: string) {
 }
 
 export function marketState(market: Market, now: number = Date.now()): MarketState {
+  if (market === 'CRYPTO') return 'open';
   const lt = localTime(market, now);
   if (lt.weekday === 0 || lt.weekday === 6) return 'weekend';
   if (isClosedHoliday(market, lt.date)) return 'holiday';
@@ -198,6 +202,7 @@ export function axisTicks(market: Market): Array<{ slot: number; label: string }
 }
 
 const CITY: Record<Market, string> = {
+  CRYPTO: 'UTC',
   get A() {
     return L('北京', 'Beijing');
   },
@@ -242,7 +247,7 @@ export function quoteClock(market: Market, time: number | null | undefined, now 
       `Data ${hms}${lagging ? ` · ~${mins}m delay` : ''}`,
     );
     // 开市中却拿到前一天的数据：数据源还没开始推送今天的行情
-    if (lt.date !== localTime(market, now).date) {
+    if (market !== 'CRYPTO' && lt.date !== localTime(market, now).date) {
       return { text: L(`${md} 收盘 · 等待今日行情`, `${md} Close · awaiting live data`), title, lagging: true };
     }
     return { text, title, lagging };

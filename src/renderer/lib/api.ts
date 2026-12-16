@@ -3,7 +3,7 @@
  * - Electron 环境下通过 preload 暴露的 IPC 调用主进程（主进程负责联网，避免跨域）；
  * - 演示模式或在普通浏览器里打开时，使用本地生成的演示数据。
  */
-import type { ApiResult, Kline, KPeriod, Quote, SearchResult, SourceId, Trends } from '../types';
+import type { ApiResult, Exchange, Kline, KPeriod, Quote, SearchResult, SourceId, Trends } from '../types';
 import { demoApi } from './demo';
 import { L } from './i18n';
 
@@ -32,7 +32,7 @@ export function createApi(demo: boolean) {
   }
   return {
     demo: false,
-    search: async (kw: string): Promise<Fetched<SearchResult[]>> => unwrap(await bridge.market.search(kw)),
+    search: async (kw: string, exchange?: Exchange): Promise<Fetched<SearchResult[]>> => unwrap(await bridge.market.search(kw, exchange)),
     quotes: async (ids: string[]): Promise<Fetched<Quote[]>> => unwrap(await bridge.market.quotes(ids)),
     trends: async (id: string): Promise<Fetched<Trends>> => unwrap(await bridge.market.trends(id)),
     kline: async (id: string, p: KPeriod, limit = 400): Promise<Fetched<Kline>> =>
@@ -43,6 +43,9 @@ export function createApi(demo: boolean) {
 export type Api = ReturnType<typeof createApi>;
 
 export const SOURCE_LABELS: Record<SourceId, string> = {
+  get binance() { return L('币安', 'Binance'); },
+  bybit: 'Bybit',
+  okx: 'OKX',
   get tencent() {
     return L('腾讯财经', 'Tencent');
   },

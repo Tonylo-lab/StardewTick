@@ -1,13 +1,13 @@
 import { dirClass, fmtPct, fmtPrice } from '../lib/format';
 import { L } from '../lib/i18n';
 import { MARKET_NAMES, STATE_LABELS, localTime, marketState } from '../lib/marketClock';
-import type { Market, Quote } from '../types';
+import type { EquityMarket as Market, Quote } from '../types';
 import { Panel } from './ui';
 
 export const BOARD_INDEXES: Record<Market, { secid: string; readonly name: string }> = {
   A: { secid: '1.000001', get name() { return L('上证指数', 'SSE'); } },
   HK: { secid: '100.HSI', get name() { return L('恒生指数', 'HSI'); } },
-  US: { secid: '100.NDX', get name() { return L('纳斯达克', 'NASDAQ'); } },
+  US: { secid: '100.SPX', get name() { return L('标普500', 'S&P 500'); } },
 };
 
 const PLACES: Record<Market, string> = {

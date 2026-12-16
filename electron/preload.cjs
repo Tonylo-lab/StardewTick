@@ -4,7 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('pelican', {
   isElectron: true,
   market: {
-    search: (keyword) => ipcRenderer.invoke('market:search', keyword),
+    search: (keyword, exchange) => ipcRenderer.invoke('market:search', keyword, exchange),
     quotes: (secids) => ipcRenderer.invoke('market:quotes', secids),
     trends: (secid) => ipcRenderer.invoke('market:trends', secid),
     kline: (secid, period, limit) => ipcRenderer.invoke('market:kline', secid, period, limit),
